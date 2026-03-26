@@ -83,7 +83,6 @@
 | 負債比率 | Debt Ratio | 總負債 ÷ 總資產 | ≤ 0.5 |
 | 負債權益比 | Debt-to-Equity (D/E) | 總負債 ÷ 股東權益 | 視產業 |
 | 權益乘數 | Equity Multiplier | 總資產 ÷ 股東權益 | DuPont |
-| 利息保障倍數 | Interest Coverage | EBIT ÷ 利息費用 | ≥ 3.0 |
 
 ### 獲利能力 Profitability
 | 中文 | English | 公式 |

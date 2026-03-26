@@ -151,11 +151,13 @@ def _asset_structure_chart(data: dict):
     cash = data.get("cash", 0) or 0
     ar = data.get("accounts_receivable", 0) or 0
     inv = data.get("inventory", 0) or 0
-    other_ca = data.get("total_current_assets", 0) - cash - ar - inv
+    tca = data.get("total_current_assets", 0) or 0
+    ta = data.get("total_assets", 0) or 0
+    other_ca = tca - cash - ar - inv
     if other_ca < 0:
         other_ca = 0
     ppe = data.get("net_ppe", 0) or 0
-    other_nca = data.get("total_assets", 0) - data.get("total_current_assets", 0) - ppe
+    other_nca = ta - tca - ppe
     if other_nca < 0:
         other_nca = 0
 

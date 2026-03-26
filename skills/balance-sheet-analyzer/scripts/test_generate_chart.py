@@ -64,5 +64,43 @@ class TestMissingDataScoresZero(unittest.TestCase):
         self.assertEqual(scores, [0, 0, 0, 0, 0])
 
 
+class TestNullTotalsDoNotCrash(unittest.TestCase):
+    """顯式 null 值不應讓資產結構圖 crash"""
+
+    def test_null_total_current_assets(self):
+        data = {
+            "company_name": "NullCA",
+            "cash": 1,
+            "accounts_receivable": 1,
+            "inventory": 1,
+            "total_current_assets": None,
+            "net_ppe": 2,
+            "total_assets": 5,
+            "total_current_liabilities": 2,
+            "long_term_debt": 1,
+            "total_liabilities": 3,
+            "total_equity": 2,
+        }
+        html = generate_html(data)
+        self.assertIn("資產結構", html)
+
+    def test_null_total_assets(self):
+        data = {
+            "company_name": "NullTA",
+            "cash": 1,
+            "accounts_receivable": 1,
+            "inventory": 1,
+            "total_current_assets": 3,
+            "net_ppe": 2,
+            "total_assets": None,
+            "total_current_liabilities": 2,
+            "long_term_debt": 1,
+            "total_liabilities": 3,
+            "total_equity": 2,
+        }
+        html = generate_html(data)
+        self.assertIn("資產結構", html)
+
+
 if __name__ == "__main__":
     unittest.main()
