@@ -85,8 +85,10 @@ def calc_ratios(data: dict) -> dict:
     tca = data.get("total_current_assets")
     tcl = data.get("total_current_liabilities")
     inv = data.get("inventory", 0) or 0
-    cash = data.get("cash", 0) or 0
-    sti = data.get("short_term_investments", 0) or 0
+    raw_cash = data.get("cash")
+    raw_sti = data.get("short_term_investments")
+    cash = raw_cash or 0
+    sti = raw_sti or 0
 
     if tca is not None and tcl is not None and tcl > 0:
         cr = tca / tcl
@@ -117,7 +119,7 @@ def calc_ratios(data: dict) -> dict:
                 f"⚠️ 速動比率為負（{qr:.2f}x），存貨 {inv} 大於流動資產 {tca}，請確認輸入資料"
             )
 
-        if (cash + sti) > 0:
+        if raw_cash is not None or raw_sti is not None:
             cash_r = (cash + sti) / tcl
             results["ratios"]["cash_ratio"] = {
                 "name_zh": "現金比率",

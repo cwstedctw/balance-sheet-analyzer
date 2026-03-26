@@ -130,6 +130,20 @@ class TestHighStiZeroCash(unittest.TestCase):
         self.assertAlmostEqual(cash_r, 500 / 80, places=2)
 
 
+class TestZeroCashAndZeroSti(unittest.TestCase):
+    """cash=0 且 short_term_investments=0 時仍應計算 cash_ratio=0"""
+
+    def setUp(self):
+        self.results = calc_ratios(_base_data(cash=0, short_term_investments=0))
+
+    def test_cash_ratio_exists(self):
+        self.assertIn("cash_ratio", self.results["ratios"])
+
+    def test_cash_ratio_is_zero(self):
+        self.assertAlmostEqual(self.results["ratios"]["cash_ratio"]["value"], 0.0)
+        self.assertEqual(self.results["ratios"]["cash_ratio"]["display"], "0.00x")
+
+
 class TestUnbalancedSheet(unittest.TestCase):
     """資產不平衡"""
 

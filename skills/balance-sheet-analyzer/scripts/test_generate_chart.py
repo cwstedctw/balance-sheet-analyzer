@@ -64,6 +64,26 @@ class TestMissingDataScoresZero(unittest.TestCase):
         self.assertEqual(scores, [0, 0, 0, 0, 0])
 
 
+class TestNegativeQuickRatioScore(unittest.TestCase):
+    """負速動比率在雷達圖應被 clamp 到 0 分"""
+
+    def test_negative_score_clamped_to_zero(self):
+        data = {
+            "total_current_assets": 100,
+            "inventory": 300,
+            "total_current_liabilities": 100,
+            "cash": 10,
+            "short_term_investments": 0,
+            "total_assets": 500,
+            "total_liabilities": 200,
+            "total_equity": 300,
+        }
+        _, js = _ratio_radar_chart(data)
+        data_line = js.split("data: [")[1].split("]")[0]
+        scores = [int(s.strip()) for s in data_line.split(",")]
+        self.assertEqual(scores[1], 0)
+
+
 class TestNullTotalsDoNotCrash(unittest.TestCase):
     """顯式 null 值不應讓資產結構圖 crash"""
 
@@ -100,6 +120,28 @@ class TestNullTotalsDoNotCrash(unittest.TestCase):
         }
         html = generate_html(data)
         self.assertIn("資產結構", html)
+
+
+class TestChartWarnings(unittest.TestCase):
+    """輸入資料不一致時應在 HTML 顯示警告"""
+
+    def test_inconsistent_totals_show_warning(self):
+        data = {
+            "company_name": "WarnCo",
+            "cash": 100,
+            "accounts_receivable": 80,
+            "inventory": 70,
+            "total_current_assets": 200,
+            "net_ppe": 400,
+            "total_assets": 500,
+            "total_current_liabilities": 120,
+            "long_term_debt": 100,
+            "total_liabilities": 180,
+            "total_equity": 320,
+        }
+        html = generate_html(data)
+        self.assertIn("資料一致性警告", html)
+        self.assertIn("大於流動資產合計", html)
 
 
 if __name__ == "__main__":

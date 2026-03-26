@@ -32,12 +32,43 @@ def _esc(text):
     return html_mod.escape(str(text)) if text else ""
 
 
+def _collect_chart_warnings(data: dict) -> list[str]:
+    """Collect warnings when chart inputs are internally inconsistent."""
+    warnings = []
+
+    cash = data.get("cash", 0) or 0
+    ar = data.get("accounts_receivable", 0) or 0
+    inv = data.get("inventory", 0) or 0
+    tca = data.get("total_current_assets")
+    ppe = data.get("net_ppe", 0) or 0
+    ta = data.get("total_assets")
+    tcl = data.get("total_current_liabilities", 0) or 0
+    ltd = data.get("long_term_debt", 0) or 0
+    tl = data.get("total_liabilities")
+
+    if tca is not None and (cash + ar + inv) > tca:
+        warnings.append(
+            f"資產結構資料不一致：現金+應收帳款+存貨 ({cash + ar + inv}) 大於流動資產合計 ({tca})"
+        )
+    if ta is not None and tca is not None and (tca + ppe) > ta:
+        warnings.append(
+            f"資產結構資料不一致：流動資產+PP&E ({tca + ppe}) 大於資產總計 ({ta})"
+        )
+    if tl is not None and (tcl + ltd) > tl:
+        warnings.append(
+            f"負債結構資料不一致：流動負債+長期借款 ({tcl + ltd}) 大於負債總計 ({tl})"
+        )
+
+    return warnings
+
+
 def generate_html(data: dict, chart_type: str = "all") -> str:
     """產生含 Chart.js 圖表的 HTML"""
     company = _esc(data.get("company_name", "未知公司"))
     report_date = _esc(data.get("report_date", ""))
     currency = _esc(data.get("currency", "NTD"))
     unit = _esc(data.get("unit", "十億元"))
+    chart_warnings = _collect_chart_warnings(data)
 
     title = f"{company} 資產負債表分析圖表"
     subtitle = f"報表日期：{report_date} ｜ 單位：{currency} {unit}"
@@ -99,6 +130,26 @@ def generate_html(data: dict, chart_type: str = "all") -> str:
             padding: 24px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.08);
         }}
+        .warning-card {{
+            max-width: 1200px;
+            margin: 0 auto 20px;
+            background: #fff8e1;
+            border: 1px solid #f9a825;
+            border-radius: 12px;
+            padding: 20px 24px;
+            color: #6d4c41;
+        }}
+        .warning-card h2 {{
+            font-size: 18px;
+            margin-bottom: 10px;
+            color: #bf360c;
+        }}
+        .warning-card ul {{
+            margin-left: 20px;
+        }}
+        .warning-card li + li {{
+            margin-top: 8px;
+        }}
         .chart-card h2 {{
             font-size: 18px;
             margin-bottom: 4px;
@@ -132,6 +183,10 @@ def generate_html(data: dict, chart_type: str = "all") -> str:
         <h1>📊 {title}</h1>
         <p>{subtitle}</p>
     </div>
+    {f'''<div class="warning-card">
+        <h2>⚠️ 資料一致性警告</h2>
+        <ul>{"".join(f"<li>{_esc(w)}</li>" for w in chart_warnings)}</ul>
+    </div>''' if chart_warnings else ""}
     <div class="chart-grid">
         {"".join(charts_html)}
     </div>
@@ -266,7 +321,7 @@ def _ratio_radar_chart(data: dict):
 
     # 正規化：將比率轉換為 0-100 分數
     cr_score = min(100, (tca / tcl) / 3.0 * 100) if tcl > 0 else 0
-    qr_score = min(100, ((tca - inv) / tcl) / 2.0 * 100) if tcl > 0 else 0
+    qr_score = max(0, min(100, ((tca - inv) / tcl) / 2.0 * 100)) if tcl > 0 else 0
     # 現金比率使用 (cash + sti) / tcl，與 calc_ratios.py 一致
     cash_score = min(100, ((cash + sti) / tcl) / 2.0 * 100) if tcl > 0 else 0
     # 負債比越低越好，反轉計分
