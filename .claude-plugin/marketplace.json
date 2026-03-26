@@ -1,0 +1,19 @@
+{
+  "name": "balance-sheet-analyzer-marketplace",
+  "owner": {
+    "name": "cwstedctw"
+  },
+  "plugins": [
+    {
+      "name": "balance-sheet-analyzer",
+      "source": "..",
+      "description": "資產負債表分析教學助手 — 比率計算、Chart.js 圖表、中英對照",
+      "version": "0.2.0",
+      "author": {
+        "name": "cwstedctw"
+      },
+      "license": "MIT",
+      "keywords": ["balance-sheet", "financial-analysis", "teaching", "zh-TW"]
+    }
+  ]
+}

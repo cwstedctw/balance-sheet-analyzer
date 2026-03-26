@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 (2026-03-26)
+
+- 重組為 Claude Code Plugin Marketplace 格式
+- 修正所有 review findings（#1-#13）
+- 修正 truthy 判斷：虧損公司 ROE/ROA 不再被跳過
+- 修正雷達圖缺值預設值 1→0
+- 統一 Cash Ratio 定義為 (現金+短投)÷流動負債
+- 加 HTML escaping、JSON 錯誤處理
+- 加缺值說明輸出
+- 補 28 個回歸測試
+
 ## 0.1.0 (2026-03-26)
 
 Initial release.

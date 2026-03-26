@@ -1,0 +1,13 @@
+{
+  "name": "balance-sheet-analyzer",
+  "description": "資產負債表分析教學助手 — 比率計算、Chart.js 圖表、中英對照輸出。專為經濟/財務/會計課教師設計。",
+  "version": "0.2.0",
+  "author": {
+    "name": "cwstedctw"
+  },
+  "homepage": "https://github.com/cwstedctw/balance-sheet-analyzer",
+  "repository": "https://github.com/cwstedctw/balance-sheet-analyzer",
+  "license": "MIT",
+  "keywords": ["balance-sheet", "financial-analysis", "teaching", "zh-TW"],
+  "skills": ["./skills"]
+}
