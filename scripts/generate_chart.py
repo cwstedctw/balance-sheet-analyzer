@@ -16,6 +16,7 @@ Balance Sheet Chart Generator
   all              — 所有圖表整合在一個頁面
 """
 
+import html as html_mod
 import json
 import sys
 import argparse
@@ -26,12 +27,17 @@ from pathlib import Path
 CHARTJS_CDN = "https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
 
 
+def _esc(text):
+    """Escape HTML special characters"""
+    return html_mod.escape(str(text)) if text else ""
+
+
 def generate_html(data: dict, chart_type: str = "all") -> str:
     """產生含 Chart.js 圖表的 HTML"""
-    company = data.get("company_name", "未知公司")
-    report_date = data.get("report_date", "")
-    currency = data.get("currency", "NTD")
-    unit = data.get("unit", "十億元")
+    company = _esc(data.get("company_name", "未知公司"))
+    report_date = _esc(data.get("report_date", ""))
+    currency = _esc(data.get("currency", "NTD"))
+    unit = _esc(data.get("unit", "十億元"))
 
     title = f"{company} 資產負債表分析圖表"
     subtitle = f"報表日期：{report_date} ｜ 單位：{currency} {unit}"
@@ -82,7 +88,7 @@ def generate_html(data: dict, chart_type: str = "all") -> str:
         .header p {{ font-size: 14px; opacity: 0.85; }}
         .chart-grid {{
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(min(500px, 100%), 1fr));
             gap: 20px;
             max-width: 1200px;
             margin: 0 auto;
@@ -142,13 +148,13 @@ def generate_html(data: dict, chart_type: str = "all") -> str:
 
 def _asset_structure_chart(data: dict):
     """資產結構堆疊長條圖"""
-    cash = data.get("cash", 0)
-    ar = data.get("accounts_receivable", 0)
-    inv = data.get("inventory", 0)
+    cash = data.get("cash", 0) or 0
+    ar = data.get("accounts_receivable", 0) or 0
+    inv = data.get("inventory", 0) or 0
     other_ca = data.get("total_current_assets", 0) - cash - ar - inv
     if other_ca < 0:
         other_ca = 0
-    ppe = data.get("net_ppe", 0)
+    ppe = data.get("net_ppe", 0) or 0
     other_nca = data.get("total_assets", 0) - data.get("total_current_assets", 0) - ppe
     if other_nca < 0:
         other_nca = 0
@@ -196,12 +202,12 @@ def _asset_structure_chart(data: dict):
 
 def _liability_equity_chart(data: dict):
     """負債 vs 權益圓餅圖"""
-    tcl = data.get("total_current_liabilities", 0)
-    ltd = data.get("long_term_debt", 0)
-    other_ncl = data.get("total_liabilities", 0) - tcl - ltd
+    tcl = data.get("total_current_liabilities", 0) or 0
+    ltd = data.get("long_term_debt", 0) or 0
+    other_ncl = (data.get("total_liabilities", 0) or 0) - tcl - ltd
     if other_ncl < 0:
         other_ncl = 0
-    te = data.get("total_equity", 0)
+    te = data.get("total_equity", 0) or 0
 
     html = """
     <div class="chart-card">
@@ -247,20 +253,23 @@ def _liability_equity_chart(data: dict):
 
 def _ratio_radar_chart(data: dict):
     """財務比率雷達圖（正規化到 0-100 分）"""
-    tca = data.get("total_current_assets", 0)
-    tcl = data.get("total_current_liabilities", 1)
-    inv = data.get("inventory", 0)
-    cash = data.get("cash", 0)
-    ta = data.get("total_assets", 1)
-    tl = data.get("total_liabilities", 0)
-    te = data.get("total_equity", 1)
+    tca = data.get("total_current_assets", 0) or 0
+    tcl = data.get("total_current_liabilities", 0) or 0
+    inv = data.get("inventory", 0) or 0
+    cash = data.get("cash", 0) or 0
+    sti = data.get("short_term_investments", 0) or 0
+    ta = data.get("total_assets", 0) or 0
+    tl = data.get("total_liabilities", 0) or 0
+    te = data.get("total_equity", 0) or 0
 
     # 正規化：將比率轉換為 0-100 分數
     cr_score = min(100, (tca / tcl) / 3.0 * 100) if tcl > 0 else 0
     qr_score = min(100, ((tca - inv) / tcl) / 2.0 * 100) if tcl > 0 else 0
-    cash_score = min(100, (cash / tcl) / 2.0 * 100) if tcl > 0 else 0
+    # 現金比率使用 (cash + sti) / tcl，與 calc_ratios.py 一致
+    cash_score = min(100, ((cash + sti) / tcl) / 2.0 * 100) if tcl > 0 else 0
     # 負債比越低越好，反轉計分
     dr_score = max(0, (1 - tl / ta) * 100) if ta > 0 else 0
+    # D/E score 正規化：D/E=0 → 100分，D/E=2 → 0分（線性映射）
     de_score = max(0, min(100, (1 - tl / te / 2) * 100)) if te > 0 else 0
 
     html = """
@@ -318,31 +327,38 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=str, default="balance_sheet_charts.html")
     args = parser.parse_args()
 
-    if args.file:
-        with open(args.file, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    elif args.json:
-        data = json.loads(args.json)
-    else:
-        # Demo: TSMC 2023
-        data = {
-            "company_name": "台積電 TSMC",
-            "report_date": "2023-12-31",
-            "currency": "NTD",
-            "unit": "十億元",
-            "cash": 1500,
-            "short_term_investments": 51,
-            "accounts_receivable": 223,
-            "inventory": 262,
-            "total_current_assets": 2233,
-            "net_ppe": 3133,
-            "total_assets": 5555,
-            "accounts_payable": 310,
-            "total_current_liabilities": 970,
-            "long_term_debt": 937,
-            "total_liabilities": 2112,
-            "total_equity": 3443
-        }
+    try:
+        if args.file:
+            with open(args.file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        elif args.json:
+            data = json.loads(args.json)
+        else:
+            # Demo: TSMC 2023
+            data = {
+                "company_name": "台積電 TSMC",
+                "report_date": "2023-12-31",
+                "currency": "NTD",
+                "unit": "十億元",
+                "cash": 1500,
+                "short_term_investments": 51,
+                "accounts_receivable": 223,
+                "inventory": 262,
+                "total_current_assets": 2233,
+                "net_ppe": 3133,
+                "total_assets": 5555,
+                "accounts_payable": 310,
+                "total_current_liabilities": 970,
+                "long_term_debt": 937,
+                "total_liabilities": 2112,
+                "total_equity": 3443
+            }
+    except FileNotFoundError:
+        print(f"❌ 找不到檔案：{args.file}", file=sys.stderr)
+        sys.exit(1)
+    except json.JSONDecodeError as e:
+        print(f"❌ JSON 格式錯誤：{e}", file=sys.stderr)
+        sys.exit(1)
 
     html = generate_html(data, args.chart)
 

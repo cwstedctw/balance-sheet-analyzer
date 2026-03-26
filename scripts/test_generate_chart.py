@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""generate_chart.py 回歸測試"""
+
+import unittest
+from generate_chart import generate_html, _ratio_radar_chart
+
+
+class TestHtmlEscaping(unittest.TestCase):
+    """公司名含特殊字元時 HTML 應被轉義"""
+
+    def test_script_tag_escaped(self):
+        data = {
+            "company_name": '<script>alert("xss")</script>',
+            "total_assets": 100,
+            "total_liabilities": 40,
+            "total_equity": 60,
+            "total_current_assets": 50,
+            "total_current_liabilities": 20,
+            "cash": 10,
+            "inventory": 5,
+        }
+        html = generate_html(data)
+        self.assertNotIn('<script>alert', html)
+        self.assertIn('&lt;script&gt;', html)
+
+    def test_ampersand_escaped(self):
+        data = {
+            "company_name": "A&B Corp",
+            "total_assets": 100,
+        }
+        html = generate_html(data)
+        self.assertIn("A&amp;B Corp", html)
+
+
+class TestCashRatioConsistency(unittest.TestCase):
+    """雷達圖 cash_score 應使用 cash + sti"""
+
+    def test_uses_sti(self):
+        data = {
+            "cash": 0,
+            "short_term_investments": 500,
+            "total_current_assets": 600,
+            "total_current_liabilities": 100,
+            "inventory": 50,
+            "total_assets": 1000,
+            "total_liabilities": 200,
+            "total_equity": 800,
+        }
+        _, js = _ratio_radar_chart(data)
+        # cash_score = min(100, ((0 + 500) / 100) / 2.0 * 100) = min(100, 250) = 100
+        # Should NOT be 0 (which it would be if only cash was used)
+        self.assertNotIn(", 0,", js.split("data:")[1].split("]")[0])
+
+
+class TestMissingDataScoresZero(unittest.TestCase):
+    """缺值時所有 score 應為 0"""
+
+    def test_all_zero_when_no_data(self):
+        data = {}
+        _, js = _ratio_radar_chart(data)
+        # All scores should be 0
+        data_line = js.split("data: [")[1].split("]")[0]
+        scores = [int(s.strip()) for s in data_line.split(",")]
+        self.assertEqual(scores, [0, 0, 0, 0, 0])
+
+
+if __name__ == "__main__":
+    unittest.main()

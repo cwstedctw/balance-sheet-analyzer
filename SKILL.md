@@ -75,8 +75,8 @@ dependencies: python>=3.8
 
 ```python
 import pandas as pd
-path = '/mnt/user-data/uploads/FILENAME'
-df = pd.read_csv(path) if path.endswith('.csv') else pd.read_excel(path)
+# 使用教師提供的實際檔案路徑
+df = pd.read_csv(file_path) if file_path.endswith('.csv') else pd.read_excel(file_path)
 print("欄位：", df.columns.tolist())
 print(df.to_string())
 ```
@@ -117,7 +117,7 @@ print(df.to_string())
 |------|------|----------|
 | 流動比率 Current Ratio | 流動資產 ÷ 流動負債 | ≥ 2.0（一般企業）|
 | 速動比率 Quick Ratio | (流動資產 - 存貨) ÷ 流動負債 | ≥ 1.0 |
-| 現金比率 Cash Ratio | 現金 ÷ 流動負債 | 視產業而定 |
+| 現金比率 Cash Ratio | (現金 + 短期投資) ÷ 流動負債 | 視產業而定 |
 
 **長期償債能力：**
 | 比率 | 公式 | 健康基準 |
@@ -154,8 +154,8 @@ print(df.to_string())
 - **資產結構** → 堆疊長條圖（流動 vs 非流動）
 - **負債 vs 權益** → 圓餅圖或環形圖
 - **財務比率總覽** → 雷達圖（Radar Chart）
-- **多年趨勢** → 折線圖
-- **跨公司比較** → 分組長條圖
+- **多年趨勢** → 折線圖（計畫中，尚未實作）
+- **跨公司比較** → 分組長條圖（計畫中，尚未實作）
 
 圖表規範：
 - 標題含公司名稱 + 報表日期（繁體中文）
